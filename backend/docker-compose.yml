@@ -3,7 +3,7 @@ version: "3.9"
 services:
   postgres:
     image: postgres:16
-    container_name: postgres-plano
+    container_name: express-auth-template-postgres
     restart: ${RESTART_CONTAINER}
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

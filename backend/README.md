@@ -1,3 +1,5 @@
+## Express Authentication Template
+
 | Método | Rota          | Descrição                     |
 |--------|----------------|-------------------------------|
 | POST   | /user/create   | criar usuários                |
