@@ -9,10 +9,10 @@ Vou te responder de forma **prática**, com **lista clara de endpoints**, **por 
 
 > **Audite tudo que:**
 >
-> * altera estado
-> * mexe com permissão / acesso
-> * expõe dado sensível
-> * pode virar incidente ou disputa
+> - altera estado
+> - mexe com permissão / acesso
+> - expõe dado sensível
+> - pode virar incidente ou disputa
 
 Se der problema e alguém perguntar
 “**quem fez isso, quando e de onde**?” → **precisa de auditoria**.
@@ -33,11 +33,11 @@ Se der problema e alguém perguntar
 
 📌 Logar:
 
-* userId (se existir)
-* sucesso / falha
-* IP
-* user-agent
-* motivo da falha
+- userId (se existir)
+- sucesso / falha
+- IP
+- user-agent
+- motivo da falha
 
 ---
 
@@ -92,8 +92,8 @@ Esses endpoints são **alvo primário de ataque interno**.
 
 ⚠️ Aqui normalmente:
 
-* **logar acesso**, não conteúdo
-* especialmente se não for o dono
+- **logar acesso**, não conteúdo
+- especialmente se não for o dono
 
 ---
 
@@ -130,23 +130,23 @@ Modelo mínimo e bom:
 
 ```json
 {
-  "actorId": "uuid",
-  "actorRoles": ["admin"],
-  "action": "USER_ROLE_UPDATE",
-  "resource": {
-    "type": "user",
-    "id": "uuid"
-  },
-  "result": "SUCCESS",
-  "metadata": {
-    "ip": "1.2.3.4",
-    "userAgent": "...",
-    "diff": {
-      "from": ["user"],
-      "to": ["admin"]
-    }
-  },
-  "createdAt": "2026-02-05T10:30:00Z"
+	"actorId": "uuid",
+	"actorRoles": ["admin"],
+	"action": "USER_ROLE_UPDATE",
+	"resource": {
+		"type": "user",
+		"id": "uuid"
+	},
+	"result": "SUCCESS",
+	"metadata": {
+		"ip": "1.2.3.4",
+		"userAgent": "...",
+		"diff": {
+			"from": ["user"],
+			"to": ["admin"]
+		}
+	},
+	"createdAt": "2026-02-05T10:30:00Z"
 }
 ```
 
@@ -156,23 +156,23 @@ Modelo mínimo e bom:
 
 ### ❌ Não colocar
 
-* controller (polui)
-* middleware genérico (sem contexto)
+- controller (polui)
+- middleware genérico (sem contexto)
 
 ### ✅ Colocar
 
-* **service layer**
-* ou **decorator / event**
+- **service layer**
+- ou **decorator / event**
 
 Exemplo:
 
 ```js
 await audit.log({
-  actor: req.user,
-  action: "USER_ROLE_UPDATE",
-  resourceId: userId,
-  before,
-  after,
+	actor: req.user,
+	action: "USER_ROLE_UPDATE",
+	resourceId: userId,
+	before,
+	after,
 });
 ```
 
@@ -191,11 +191,11 @@ await audit.log({
 
 ## 🚨 Erros comuns (evita isso)
 
-* ❌ auditar `GET /health`
-* ❌ salvar senha/token
-* ❌ logar payload inteiro
-* ❌ permitir delete de auditoria
-* ❌ auditor editar auditoria
+- ❌ auditar `GET /health`
+- ❌ salvar senha/token
+- ❌ logar payload inteiro
+- ❌ permitir delete de auditoria
+- ❌ auditor editar auditoria
 
 ---
 
@@ -203,18 +203,18 @@ await audit.log({
 
 Se o endpoint:
 
-* muda estado? → audita
-* mexe em acesso? → audita
-* expõe PII? → audita
-* é administrativo? → audita
+- muda estado? → audita
+- mexe em acesso? → audita
+- expõe PII? → audita
+- é administrativo? → audita
 
 ---
 
 ## TL;DR
 
-* auditoria não é sobre volume
-* é sobre **risco**
-* IAM, auth e config = sempre
-* leitura sensível = sim
-* CRUD comum = talvez
-* loga **quem / quando / o quê / resultado**
+- auditoria não é sobre volume
+- é sobre **risco**
+- IAM, auth e config = sempre
+- leitura sensível = sim
+- CRUD comum = talvez
+- loga **quem / quando / o quê / resultado**

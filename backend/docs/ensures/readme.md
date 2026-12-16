@@ -31,7 +31,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 
 ```js
 if (!authHeader) {
-  throw new AppError("Token não informado", 401);
+	throw new AppError("Token não informado", 401);
 }
 ```
 
@@ -48,7 +48,7 @@ const [, token] = authHeader.split(" ");
 Resultado:
 
 ```js
-token = "eyJhbGciOiJIUzI1NiIs..."
+token = "eyJhbGciOiJIUzI1NiIs...";
 ```
 
 ---
@@ -71,20 +71,18 @@ Se falhar → `catch`
 
 ```js
 req.user = {
-  id: decoded.sub,
-  roles: Array.isArray(decoded.roles)
-    ? decoded.roles
-    : [decoded.roles],
-  permissions: decoded.permissions || [],
+	id: decoded.sub,
+	roles: Array.isArray(decoded.roles) ? decoded.roles : [decoded.roles],
+	permissions: decoded.permissions || [],
 };
 ```
 
 Agora **todas as rotas abaixo** têm acesso a:
 
 ```js
-req.user.id
-req.user.roles
-req.user.permissions
+req.user.id;
+req.user.roles;
+req.user.permissions;
 ```
 
 📌 Isso é **stateless auth** (não consulta banco)
@@ -102,7 +100,7 @@ return next();
 # 2️⃣ `ensureRole()` – RBAC (o que você É?)
 
 ```js
-ensureRole(...allowedRoles)
+ensureRole(...allowedRoles);
 ```
 
 👉 Controla **cargo / papel**
@@ -119,7 +117,7 @@ return (req, res, next) => {
 Isso permite usar assim:
 
 ```js
-authJwt.ensureRole("admin", "superadmin")
+authJwt.ensureRole("admin", "superadmin");
 ```
 
 ---
@@ -128,7 +126,7 @@ authJwt.ensureRole("admin", "superadmin")
 
 ```js
 if (!user || !user.roles) {
-  throw new AppError("Permissão não encontrada", 403);
+	throw new AppError("Permissão não encontrada", 403);
 }
 ```
 
@@ -139,9 +137,7 @@ if (!user || !user.roles) {
 ### 🔹 Verifica se algum role é permitido
 
 ```js
-const hasRole = user.roles.some(role =>
-  allowedRoles.includes(role)
-);
+const hasRole = user.roles.some((role) => allowedRoles.includes(role));
 ```
 
 ✔ Se o usuário tiver **pelo menos um role permitido**, passa.
@@ -152,7 +148,7 @@ const hasRole = user.roles.some(role =>
 
 ```js
 if (!hasRole) {
-  throw new AppError("Acesso negado", 403);
+	throw new AppError("Acesso negado", 403);
 }
 ```
 
@@ -161,7 +157,7 @@ if (!hasRole) {
 ### 🧠 Quando usar
 
 ```js
-ensureRole("admin")
+ensureRole("admin");
 ```
 
 Quando o **cargo** importa.
@@ -171,7 +167,7 @@ Quando o **cargo** importa.
 # 3️⃣ `ensurePermission()` – Permissions (o que você PODE fazer?)
 
 ```js
-ensurePermission(...allowedPermissions)
+ensurePermission(...allowedPermissions);
 ```
 
 👉 Controla **ações específicas**
@@ -195,9 +191,7 @@ Ex:
 ### 🔹 Verifica se tem alguma permissão válida
 
 ```js
-const hasPermission = permissions.some(p =>
-  allowedPermissions.includes(p)
-);
+const hasPermission = permissions.some((p) => allowedPermissions.includes(p));
 ```
 
 ---
@@ -206,7 +200,7 @@ const hasPermission = permissions.some(p =>
 
 ```js
 if (!hasPermission) {
-  throw new AppError("Permissão insuficiente", 403);
+	throw new AppError("Permissão insuficiente", 403);
 }
 ```
 
@@ -215,7 +209,7 @@ if (!hasPermission) {
 ### 🧠 Quando usar
 
 ```js
-ensurePermission("USER_DELETE")
+ensurePermission("USER_DELETE");
 ```
 
 Quando **não basta ser admin**, precisa poder fazer aquilo.
@@ -225,7 +219,7 @@ Quando **não basta ser admin**, precisa poder fazer aquilo.
 # 4️⃣ `ensurePolicy()` – ABAC (contexto e regra de negócio)
 
 ```js
-ensurePolicy(policy)
+ensurePolicy(policy);
 ```
 
 👉 Regras **dinâmicas**, baseadas em contexto
@@ -236,16 +230,16 @@ ensurePolicy(policy)
 
 ```js
 const allowed = policy({
-  user: req.user,
-  resource: req.params,
-  body: req.body,
+	user: req.user,
+	resource: req.params,
+	body: req.body,
 });
 ```
 
 Você decide a lógica fora:
 
 ```js
-({ user, resource }) => user.id === resource.id
+({ user, resource }) => user.id === resource.id;
 ```
 
 ---
@@ -254,7 +248,7 @@ Você decide a lógica fora:
 
 ```js
 if (!allowed) {
-  throw new AppError("Acesso negado pela política", 403);
+	throw new AppError("Acesso negado pela política", 403);
 }
 ```
 
@@ -262,10 +256,10 @@ if (!allowed) {
 
 ### 🧠 Quando usar
 
-* OWN vs ANY
-* Multi-tenant
-* Dono do recurso
-* Regras complexas
+- OWN vs ANY
+- Multi-tenant
+- Dono do recurso
+- Regras complexas
 
 ---
 
@@ -273,14 +267,14 @@ if (!allowed) {
 
 ```js
 router.delete(
-  "/users/:id",
-  authJwt.auth,                       // quem é você?
-  authJwt.ensureRole("admin"),        // você é admin?
-  authJwt.ensurePermission("USER_DELETE"), // pode deletar?
-  authJwt.ensurePolicy(({ user, resource }) => {
-    return user.id !== resource.id;   // regra especial
-  }),
-  controller.delete
+	"/users/:id",
+	authJwt.auth, // quem é você?
+	authJwt.ensureRole("admin"), // você é admin?
+	authJwt.ensurePermission("USER_DELETE"), // pode deletar?
+	authJwt.ensurePolicy(({ user, resource }) => {
+		return user.id !== resource.id; // regra especial
+	}),
+	controller.delete,
 );
 ```
 
@@ -301,8 +295,8 @@ router.delete(
 
 Isso é **arquitetura de segurança de sistema grande**:
 
-* JWT stateless
-* RBAC
-* Permissions
-* ABAC
-* Refresh token rotativo
+- JWT stateless
+- RBAC
+- Permissions
+- ABAC
+- Refresh token rotativo

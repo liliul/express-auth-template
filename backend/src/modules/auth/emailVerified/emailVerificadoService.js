@@ -1,9 +1,9 @@
 import crypto from "crypto";
+import { AppError } from "../../../errors/appErrors/index.js";
 import logger from "../../../logger/pino.js";
 import MailResendEmailVerifiedService from "../../mail/services/MailResendEmailVerfifiedService.js";
-import { emailUserSchema, userIdSchema } from "./emailVerificadoSchema.js";
 import EmailVerificadoRepository from "./emailVerificadoRepository.js";
-import { AppError } from "../../../errors/appErrors/index.js";
+import { emailUserSchema, userIdSchema } from "./emailVerificadoSchema.js";
 
 class EmailVerifiedService {
 	constructor(pool) {

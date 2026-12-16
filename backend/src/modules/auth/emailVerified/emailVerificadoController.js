@@ -1,8 +1,8 @@
+import path from "node:path";
 import logger from "../../../logger/pino.js";
-import { emailUserSchema } from "./emailVerificadoSchema.js";
 import MailResendEmailVerifiedService from "../../mail/services/MailResendEmailVerfifiedService.js";
 import EmailVerificadoRepository from "./emailVerificadoRepository.js";
-import path from "node:path";
+import { emailUserSchema } from "./emailVerificadoSchema.js";
 import EmailVerifiedService from "./emailVerificadoService.js";
 
 const __dirname = path.resolve();

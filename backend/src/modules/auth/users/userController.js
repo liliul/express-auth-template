@@ -1,3 +1,7 @@
+import {
+	authCookiesAccessTokenConfig,
+	authCookiesRefreshTokenConfig,
+} from "../../../configs/cookies.js";
 import AuditoriaService from "../../auditoria/auditoriaService.js";
 import { AuditoriaAction } from "../../auditoria/domain/auditoriaActive.js";
 import {
@@ -7,10 +11,6 @@ import {
 	updateUserSchema,
 } from "./userSchema.js";
 import UserService from "./userService.js";
-import {
-	authCookiesAccessTokenConfig,
-	authCookiesRefreshTokenConfig,
-} from "../../../configs/cookies.js";
 
 class UserController {
 	constructor(pool) {

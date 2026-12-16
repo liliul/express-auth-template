@@ -1,3 +1,4 @@
+import path from "node:path";
 import exepress from "express";
 import { constsRateLimit, constsRole } from "../../../consts/index.js";
 import { pool } from "../../../database/postgres.js";
@@ -7,7 +8,6 @@ import {
 	publicRateLimit,
 } from "../../../middlewares/rateLimit/rateLimit.js";
 import UserController from "./userController.js";
-import path from "node:path";
 
 const __dirname = path.resolve();
 

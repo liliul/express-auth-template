@@ -1,5 +1,5 @@
-import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
+import jwt from "jsonwebtoken";
 import { AppError } from "../../../errors/appErrors/index.js";
 import { resolvePermissionsJwt } from "../../../utils/resolvePermissions.js";
 import UserRepository from "../users/userRepository.js";

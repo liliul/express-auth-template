@@ -49,8 +49,8 @@ Sem bagunça.
 
 ### 3️⃣ Compatível com RBAC + ABAC
 
-* Role = agrupamento de permissões
-* Permission = ação específica
+- Role = agrupamento de permissões
+- Permission = ação específica
 
 ---
 
@@ -60,16 +60,9 @@ Exemplo de mapeamento lógico:
 
 ```js
 const rolePermissions = {
-  user: [],
-  admin: [
-    "USER_CREATE",
-    "USER_UPDATE",
-  ],
-  superadmin: [
-    "USER_CREATE",
-    "USER_UPDATE",
-    "USER_DELETE",
-  ],
+	user: [],
+	admin: ["USER_CREATE", "USER_UPDATE"],
+	superadmin: ["USER_CREATE", "USER_UPDATE", "USER_DELETE"],
 };
 ```
 
@@ -77,8 +70,8 @@ O JWT pode carregar:
 
 ```json
 {
-  "roles": ["admin"],
-  "permissions": ["USER_CREATE", "USER_UPDATE"]
+	"roles": ["admin"],
+	"permissions": ["USER_CREATE", "USER_UPDATE"]
 }
 ```
 
@@ -89,13 +82,13 @@ O JWT pode carregar:
 Você já fez certinho:
 
 ```js
-authJwt.ensurePermission("USER_DELETE")
+authJwt.ensurePermission("USER_DELETE");
 ```
 
 Isso só passa se:
 
 ```js
-req.user.permissions.includes("USER_DELETE")
+req.user.permissions.includes("USER_DELETE");
 ```
 
 ---
@@ -136,7 +129,7 @@ RESOURCE_ACTION
 
 ❌ Não confundir:
 
-* **role** ≠ **permission**
+- **role** ≠ **permission**
 
 ✔ `admin` → é um papel
 ✔ `USER_DELETE` → é uma capacidade
@@ -147,15 +140,15 @@ RESOURCE_ACTION
 
 ### Simples (o que você já tem)
 
-* `users.roles` (string ou array)
-* `permissions` direto no JWT
+- `users.roles` (string ou array)
+- `permissions` direto no JWT
 
 ### Profissional
 
-* `roles`
-* `permissions`
-* `role_permissions`
-* `user_roles`
+- `roles`
+- `permissions`
+- `role_permissions`
+- `user_roles`
 
 Mas **não precisa agora**, seu modelo atual está certo para o estágio do projeto.
 
@@ -163,15 +156,15 @@ Mas **não precisa agora**, seu modelo atual está certo para o estágio do proj
 
 ## Resumo rápido
 
-* `USER_` = recurso (users)
-* `CREATE / DELETE` = ação
-* É convenção, não regra do JWT
-* Facilita RBAC, ABAC e escala
-* Você está fazendo do jeito certo 👍
+- `USER_` = recurso (users)
+- `CREATE / DELETE` = ação
+- É convenção, não regra do JWT
+- Facilita RBAC, ABAC e escala
+- Você está fazendo do jeito certo 👍
 
 Se quiser, te ajudo a:
 
-* Criar enum de permissions
-* Gerar permissions automático por resource
-* Criar policy `OWN vs ANY`
-* Migrar para modelo enterprise
+- Criar enum de permissions
+- Gerar permissions automático por resource
+- Criar policy `OWN vs ANY`
+- Migrar para modelo enterprise

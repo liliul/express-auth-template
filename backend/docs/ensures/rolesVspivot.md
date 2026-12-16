@@ -20,16 +20,16 @@ CREATE TABLE users (
 
 ### ✅ Vantagens
 
-* simples
-* rápido de implementar
-* bom para sistemas pequenos
+- simples
+- rápido de implementar
+- bom para sistemas pequenos
 
 ### ❌ Problemas reais
 
-* migração dolorosa (alterar ENUM em produção é chato)
-* usuário só pode ter **uma role**
-* difícil crescer (moderator, editor, support…)
-* tentador demais permitir `UPDATE users SET role = 'admin'`
+- migração dolorosa (alterar ENUM em produção é chato)
+- usuário só pode ter **uma role**
+- difícil crescer (moderator, editor, support…)
+- tentador demais permitir `UPDATE users SET role = 'admin'`
 
 👉 **Não recomendo** se o sistema vai crescer.
 
@@ -68,10 +68,10 @@ INSERT INTO roles (name) VALUES
 
 ### ✅ Vantagens
 
-* usuário pode ter múltiplas roles
-* adicionar role não exige migration pesada
-* fácil auditar e controlar
-* padrão usado em sistemas grandes
+- usuário pode ter múltiplas roles
+- adicionar role não exige migration pesada
+- fácil auditar e controlar
+- padrão usado em sistemas grandes
 
 👉 **Essa é a escolha certa na maioria dos casos**.
 

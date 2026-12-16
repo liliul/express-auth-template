@@ -1,14 +1,14 @@
+import {
+	authCookiesAccessTokenConfig,
+	authCookiesRefreshTokenConfig,
+	clearCookieConfig,
+} from "../../../configs/cookies.js";
 import { AppError } from "../../../errors/appErrors/index.js";
 import AuditoriaService from "../../auditoria/auditoriaService.js";
 import { AuditoriaAction } from "../../auditoria/domain/auditoriaActive.js";
 import AuthRefreshTokenRepository from "./authRefreshTokenRepository.js";
 import { refreshTokenSchema } from "./authRefreshTokenSchema.js";
 import AuthRefreshTokenService from "./authRefreshTokenService.js";
-import {
-	authCookiesAccessTokenConfig,
-	authCookiesRefreshTokenConfig,
-	clearCookieConfig,
-} from "../../../configs/cookies.js";
 
 class AuthRefreshTokenController {
 	constructor(pool) {

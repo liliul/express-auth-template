@@ -1,5 +1,5 @@
-import { constsRateLimit, constsRole } from "#consts";
 import express from "express";
+import { constsRateLimit, constsRole } from "#consts";
 import { pool } from "../../../../database/postgres.js";
 import AuthRoutesJwt from "../../../../middlewares/jwt/authRoutesJwt.js";
 import Policies from "../../../../middlewares/jwt/policies.js";

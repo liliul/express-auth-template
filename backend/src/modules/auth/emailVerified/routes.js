@@ -1,6 +1,6 @@
 import express from "express";
-import EmailVerifiedController from "./emailVerificadoController.js";
 import { pool } from "../../../database/postgres.js";
+import EmailVerifiedController from "./emailVerificadoController.js";
 
 const emailVerifiedRoutes = express.Router();
 

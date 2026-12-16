@@ -9,11 +9,11 @@
 
 Hoje o `UserController` está:
 
-* Recebendo HTTP (`req`, `res`) ✅
-* Validando input com Zod ❌ (depende do seu rigor)
-* Chamando serviços de domínio / aplicação ✅
-* Lidando com auditoria ❌
-* Conhecendo detalhes de infraestrutura (`pool`) ❌
+- Recebendo HTTP (`req`, `res`) ✅
+- Validando input com Zod ❌ (depende do seu rigor)
+- Chamando serviços de domínio / aplicação ✅
+- Lidando com auditoria ❌
+- Conhecendo detalhes de infraestrutura (`pool`) ❌
 
 Na Clean Architecture, o **controller deve ser burro**:
 
@@ -128,10 +128,10 @@ export default class UserController {
 
 👉 Repara:
 
-* Nenhum `pool`
-* Nenhuma auditoria
-* Nenhum `try/catch` de regra de negócio
-* Nenhuma regra de domínio
+- Nenhum `pool`
+- Nenhuma auditoria
+- Nenhum `try/catch` de regra de negócio
+- Nenhuma regra de domínio
 
 ---
 
@@ -188,18 +188,15 @@ Você tem 3 opções válidas:
 ➡️ **Middleware de validação**
 
 ```js
-export const validate =
-	(schema) => (req, res, next) => {
-		schema.parse(req.body);
-		next();
-	};
+export const validate = (schema) => (req, res, next) => {
+	schema.parse(req.body);
+	next();
+};
 ```
 
 ```js
-router.post(
-	"/login",
-	validate(loginSchema),
-	(req, res) => controller.login(req, res),
+router.post("/login", validate(loginSchema), (req, res) =>
+	controller.login(req, res),
 );
 ```
 
@@ -240,13 +237,12 @@ export function makeUserController() {
 
 > **Controller**
 >
-> * Traduz HTTP ↔ aplicação
-> * Não pensa
-> * Não decide
+> - Traduz HTTP ↔ aplicação
+> - Não pensa
+> - Não decide
 
 > **UseCase**
 >
-> * Contém regras
-> * Orquestra serviços
-> * Decide o que acontece
-
+> - Contém regras
+> - Orquestra serviços
+> - Decide o que acontece

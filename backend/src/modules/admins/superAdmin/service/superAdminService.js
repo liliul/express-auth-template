@@ -1,9 +1,9 @@
 import { AppError } from "../../../../errors/appErrors/index.js";
 import AuditoriaService from "../../../auditoria/auditoriaService.js";
 import { AuditoriaAction } from "../../../auditoria/domain/auditoriaActive.js";
+import AuthRefreshTokenRepository from "../../../auth/refreshToken/authRefreshTokenRepository.js";
 import { RoleSchema, uuidSchema } from "../models/zodSchema.js";
 import SuperAdminRepository from "../repository/superAdminRepository.js";
-import AuthRefreshTokenRepository from "../../../auth/refreshToken/authRefreshTokenRepository.js";
 
 class SuperAdminService {
 	constructor(pool) {

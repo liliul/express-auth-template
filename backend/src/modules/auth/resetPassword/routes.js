@@ -1,3 +1,4 @@
+import path from "node:path";
 import express from "express";
 import { pool } from "../../../database/postgres.js";
 import {
@@ -6,7 +7,6 @@ import {
 } from "../../../middlewares/rateLimit/rateLimit.js";
 import EsqueciSenhaController from "./esqueciSenhaController.js";
 import RestaurarSenhaController from "./restaurarSenhaControlle.js";
-import path from "node:path";
 
 const __dirname = path.resolve();
 

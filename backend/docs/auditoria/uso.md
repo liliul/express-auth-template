@@ -13,22 +13,22 @@ Tu já começou certo aqui.
 
 Auditar:
 
-* `LOGIN_SUCCESS`
-* `LOGIN_FAIL`
-* `LOGOUT`
-* `REFRESH_TOKEN`
-* `PASSWORD_CHANGED`
-* `PASSWORD_RESET_REQUEST`
-* `PASSWORD_RESET_CONFIRM`
-* `ACCOUNT_LOCKED`
-* `ACCOUNT_DISABLED`
+- `LOGIN_SUCCESS`
+- `LOGIN_FAIL`
+- `LOGOUT`
+- `REFRESH_TOKEN`
+- `PASSWORD_CHANGED`
+- `PASSWORD_RESET_REQUEST`
+- `PASSWORD_RESET_CONFIRM`
+- `ACCOUNT_LOCKED`
+- `ACCOUNT_DISABLED`
 
 📌 **Por quê?**
 
-* detectar brute force
-* investigar acessos
-* compliance
-* suporte ao usuário
+- detectar brute force
+- investigar acessos
+- compliance
+- suporte ao usuário
 
 ---
 
@@ -36,16 +36,16 @@ Auditar:
 
 Qualquer coisa que **o próprio usuário muda**:
 
-* `USER_PROFILE_UPDATED`
-* `USER_EMAIL_CHANGED`
-* `USER_PASSWORD_CHANGED`
-* `USER_DELETED`
+- `USER_PROFILE_UPDATED`
+- `USER_EMAIL_CHANGED`
+- `USER_PASSWORD_CHANGED`
+- `USER_DELETED`
 
 📌 Inclui:
 
-* quem fez (`userId`)
-* quem foi afetado (`targetUserId`, se diferente)
-* quando
+- quem fez (`userId`)
+- quem foi afetado (`targetUserId`, se diferente)
+- quando
 
 ---
 
@@ -53,11 +53,11 @@ Qualquer coisa que **o próprio usuário muda**:
 
 Tudo que **um admin faz com terceiros**:
 
-* `ADMIN_USER_CREATED`
-* `ADMIN_USER_UPDATED`
-* `ADMIN_USER_DELETED`
-* `ROLE_GRANTED`
-* `ROLE_REVOKED`
+- `ADMIN_USER_CREATED`
+- `ADMIN_USER_UPDATED`
+- `ADMIN_USER_DELETED`
+- `ROLE_GRANTED`
+- `ROLE_REVOKED`
 
 📌 Isso é **obrigatório** em sistemas sérios.
 
@@ -67,10 +67,10 @@ Tudo que **um admin faz com terceiros**:
 
 Depende do teu domínio, mas exemplos:
 
-* pedido cancelado
-* pagamento confirmado/falhou
-* alteração de plano
-* estorno
+- pedido cancelado
+- pagamento confirmado/falhou
+- alteração de plano
+- estorno
 
 📌 Se der problema no futuro, isso salva tua pele.
 
@@ -80,9 +80,9 @@ Depende do teu domínio, mas exemplos:
 
 ### ⚙️ 5️⃣ Configurações do sistema
 
-* feature flags
-* parâmetros globais
-* integrações externas
+- feature flags
+- parâmetros globais
+- integrações externas
 
 Audita **só mudanças**, não leitura.
 
@@ -90,24 +90,24 @@ Audita **só mudanças**, não leitura.
 
 ### 🧠 6️⃣ Ações automatizadas
 
-* jobs
-* webhooks
-* syncs
+- jobs
+- webhooks
+- syncs
 
 Mas só se:
 
-* alterarem dados
-* tiverem impacto financeiro / legal
+- alterarem dados
+- tiverem impacto financeiro / legal
 
 ---
 
 ## Onde NÃO usar auditoria ❌
 
-* ❌ validação de input
-* ❌ erros de runtime
-* ❌ exceptions
-* ❌ chamadas de API de leitura
-* ❌ fluxo interno de código
+- ❌ validação de input
+- ❌ erros de runtime
+- ❌ exceptions
+- ❌ chamadas de API de leitura
+- ❌ fluxo interno de código
 
 👉 Isso é **logger**, não auditoria.
 
@@ -117,20 +117,20 @@ Mas só se:
 
 ### Controller
 
-* chama service
-* chama auditoria
-* **nunca decide lógica de auditoria complexa**
+- chama service
+- chama auditoria
+- **nunca decide lógica de auditoria complexa**
 
 ### Service
 
-* regra de negócio
-* pode **emitir eventos** (opcional)
+- regra de negócio
+- pode **emitir eventos** (opcional)
 
 ### Auditoria
 
-* serviço único
-* grava no banco
-* nunca lança erro
+- serviço único
+- grava no banco
+- nunca lança erro
 
 ---
 
@@ -148,8 +148,8 @@ Se a resposta for **não** → audita.
 
 ## TL;DR
 
-* 🔐 auth sempre
-* 👤 mudanças de usuário
-* 🛂 ações administrativas
-* 💳 eventos críticos
-* ❌ erros = logger
+- 🔐 auth sempre
+- 👤 mudanças de usuário
+- 🛂 ações administrativas
+- 💳 eventos críticos
+- ❌ erros = logger

@@ -37,8 +37,8 @@ Permitido:
 
 Bloqueado internamente:
 
-* admin
-* super_admin
+- admin
+- super_admin
 
 ---
 
@@ -59,13 +59,13 @@ POST /users/:id/promote-to-super-admin
 
 ### Blindagem
 
-* backend valida **sempre**
-* ignore roles proibidas no payload
-* ou falhe explicitamente
+- backend valida **sempre**
+- ignore roles proibidas no payload
+- ou falhe explicitamente
 
 ```ts
 if (roles.includes("admin")) {
-  throw new ForbiddenError();
+	throw new ForbiddenError();
 }
 ```
 
@@ -81,7 +81,7 @@ Se a resposta for “não”:
 
 ```ts
 if (!currentUser.roles.includes("super_admin")) {
-  throw new ForbiddenError();
+	throw new ForbiddenError();
 }
 ```
 
@@ -124,7 +124,7 @@ Isso já derrubou sistema em produção 😬
 const adminCount = await countAdmins();
 
 if (adminCount === 1) {
-  throw new Error("Cannot remove last admin");
+	throw new Error("Cannot remove last admin");
 }
 ```
 
@@ -138,7 +138,7 @@ Role check no controller, service, repo… vira caos.
 
 ```ts
 function canPromoteToAdmin(currentUser) {
-  return currentUser.roles.includes("super_admin");
+	return currentUser.roles.includes("super_admin");
 }
 ```
 

@@ -8,11 +8,11 @@ import logger from "./logger/pino.js";
 import ErrorGlobal from "./middlewares/err/errorHandler.js";
 import requestGlobal from "./middlewares/loggerGlobal/request.js";
 import superAdminRoutes from "./modules/admins/superAdmin/routes/routes.js";
+import emailVerifiedRoutes from "./modules/auth/emailVerified/routes.js";
 import authRefresToken from "./modules/auth/refreshToken/routes.js";
 import resetPassword from "./modules/auth/resetPassword/routes.js";
 import userRoutes from "./modules/auth/users/routes.js";
 import healthRoutes from "./modules/health/routes.js";
-import emailVerifiedRoutes from "./modules/auth/emailVerified/routes.js";
 
 const cronAgendamentos = new CronAgendamentos(pool, logger);
 cronAgendamentos.limpandoRefreshTokenExpirados();

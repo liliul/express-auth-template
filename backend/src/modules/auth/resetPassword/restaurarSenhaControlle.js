@@ -1,10 +1,10 @@
-import { AppError } from "../../../errors/appErrors/index.js";
-import RestaurarSenhaService from "./restaurarSenhaService.js";
-import { updatePasswordSchema } from "./schemaZod.js";
 import {
 	authCookiesAccessTokenConfig,
 	authCookiesRefreshTokenConfig,
 } from "../../../configs/cookies.js";
+import { AppError } from "../../../errors/appErrors/index.js";
+import RestaurarSenhaService from "./restaurarSenhaService.js";
+import { updatePasswordSchema } from "./schemaZod.js";
 
 class RestaurarSenhaController {
 	constructor(pool) {

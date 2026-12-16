@@ -17,8 +17,8 @@ E inclui essa versão dentro do JWT:
 
 ```json
 {
-  "user_id": 123,
-  "token_version": 2
+	"user_id": 123,
+	"token_version": 2
 }
 ```
 
@@ -88,8 +88,8 @@ revoked_tokens (jti, expires_at)
 
 Quando quiser invalidar:
 
-* Salva o jti na blacklist
-* Na validação, consulta se ele está lá
+- Salva o jti na blacklist
+- Na validação, consulta se ele está lá
 
 ❌ Mais pesado
 ❌ Precisa consultar banco ou Redis sempre
@@ -101,9 +101,9 @@ Quando quiser invalidar:
 
 O ideal hoje é:
 
-* AccessToken → vida curta (5–15 min)
-* RefreshToken → salvo no banco
-* Ao trocar senha → delete todos refresh tokens do usuário
+- AccessToken → vida curta (5–15 min)
+- RefreshToken → salvo no banco
+- Ao trocar senha → delete todos refresh tokens do usuário
 
 Exemplo:
 
@@ -114,8 +114,8 @@ WHERE user_id = 123;
 
 Assim:
 
-* Todos os refresh tokens morrem
-* Access tokens expiram em poucos minutos
+- Todos os refresh tokens morrem
+- Access tokens expiram em poucos minutos
 
 ---
 
@@ -123,8 +123,8 @@ Assim:
 
 Use:
 
-* `password_changed_at` OU `token_version`
-* Refresh token salvo no banco
-* Access token curto
+- `password_changed_at` OU `token_version`
+- Refresh token salvo no banco
+- Access token curto
 
 Essa combinação resolve 99% dos casos de segurança.

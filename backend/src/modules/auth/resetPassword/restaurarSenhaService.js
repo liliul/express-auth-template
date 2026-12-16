@@ -1,12 +1,12 @@
 import crypto from "crypto";
+import jwt from "jsonwebtoken";
 import IsPasswordArgon2 from "../../../configs/argon2.js";
 import { AppError } from "../../../errors/appErrors/index.js";
 import logger from "../../../logger/pino.js";
+import { resolvePermissionsJwt } from "../../../utils/resolvePermissions.js";
+import AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.js";
 import UserRepository from "../users/userRepository.js";
 import RestaurarSenhaRepository from "./restaurarSenhaRepository.js";
-import AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.js";
-import { resolvePermissionsJwt } from "../../../utils/resolvePermissions.js";
-import jwt from "jsonwebtoken";
 
 class RestaurarSenhaService {
 	constructor(pool) {
