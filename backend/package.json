@@ -2,19 +2,19 @@
 	"name": "backend",
 	"version": "1.0.0",
 	"description": "",
-	"main": "index.js",
+	"main": "index.ts",
 	"type": "module",
 	"imports": {
-		"#consts": "./src/consts/index.js"
+		"#consts": "./src/consts/index.ts"
 	},
 	"scripts": {
-		"dev": "node --watch src/server.js",
-		"start": "node src/server.js",
+		"dev": "node --watch src/server.ts",
+		"start": "node src/server.ts",
 		"typecheck": "tsc --noEmit",
 		"lint": "biome lint src",
 		"format": "biome format src --write",
 		"check": "biome check src --write",
-		"init:seed": "node src/database/migrations/seeds/initSeed.js"
+		"init:seed": "node src/database/migrations/seeds/initSeed.ts"
 	},
 	"keywords": [],
 	"author": "",
