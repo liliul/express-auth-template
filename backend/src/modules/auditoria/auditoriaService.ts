@@ -1,13 +1,14 @@
-import AuditoriaRepository from "./auditoriaRepository.ts";
+import type AuditoriaRepository from "./auditoriaRepository.ts";
+import type { AuditoriaAuth } from "./auditoriaRepository.ts";
 
 class AuditoriaService {
-	constructor(pool) {
-		this.pool = pool;
+	private readonly auditoriaRepository: AuditoriaRepository;
 
-		this.auditoriaRepository = new AuditoriaRepository(this.pool);
+	constructor(auditoriaRepository: AuditoriaRepository) {
+		this.auditoriaRepository = auditoriaRepository;
 	}
 
-	async log(data) {
+	async log(data: AuditoriaAuth): Promise<void> {
 		await this.auditoriaRepository.criandoAuditoriaAuth(data);
 	}
 }
