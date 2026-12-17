@@ -1,29 +1,27 @@
 import path from "node:path";
-import logger from "../../../logger/pino.ts";
-import MailResendEmailVerifiedService from "../../mail/services/MailResendEmailVerfifiedService.ts";
-import EmailVerificadoRepository from "./emailVerificadoRepository.ts";
+import type { NextFunction, Request, Response } from "express";
 import { emailUserSchema } from "./emailVerificadoSchema.ts";
-import EmailVerifiedService from "./emailVerificadoService.ts";
+import type EmailVerifiedService from "./emailVerificadoService.ts";
 
 const __dirname = path.resolve();
 
+import { emailTokenSchema } from "./emailVerificadoSchema.ts";
+
+type EmailVerifiedControllerDependencies = {
+	emailVerifiedService: EmailVerifiedService;
+};
+
 class EmailVerifiedController {
-	constructor(pool) {
-		this.pool = pool;
+	private readonly emailVerifiedService: EmailVerifiedService;
+	constructor({ emailVerifiedService }: EmailVerifiedControllerDependencies) {
+		this.emailVerifiedService = emailVerifiedService;
 
 		this.emailVerifield = this.emailVerifield.bind(this);
 		this.reenviarEmailVerificado = this.reenviarEmailVerificado.bind(this);
-
-		this.mailResendEmailVerifiedService = new MailResendEmailVerifiedService(
-			logger,
-		);
-
-		this.emailVerificadoRepository = new EmailVerificadoRepository(this.pool);
-		this.emailVerifiedService = new EmailVerifiedService(this.pool);
 	}
 
-	async emailVerifield(req, res, next) {
-		const { token } = req.query;
+	async emailVerifield(req: Request, res: Response, next: NextFunction) {
+		const token = emailTokenSchema.parse(req.query);
 
 		try {
 			await this.emailVerifiedService.emailVerifield(token);
@@ -35,7 +33,11 @@ class EmailVerifiedController {
 		}
 	}
 
-	async reenviarEmailVerificado(req, res, next) {
+	async reenviarEmailVerificado(
+		req: Request,
+		res: Response,
+		next: NextFunction,
+	) {
 		const { email } = emailUserSchema.parse(req.body);
 
 		try {

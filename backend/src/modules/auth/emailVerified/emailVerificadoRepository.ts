@@ -1,9 +1,23 @@
+import type { DB } from "../../../database/postgres.ts";
+
+type EmailVerificado = {
+	user_id: string;
+	email: string;
+	token_hash: string;
+	expires_at: Date;
+};
+
 class EmailVerificadoRepository {
-	constructor(pool) {
+	private readonly pool: DB;
+	constructor(pool: DB) {
 		this.pool = pool;
 	}
 
-	async createEmailVerifiedTokens(user_id, tokenHash, expireAt) {
+	async createEmailVerifiedTokens(
+		user_id: string,
+		tokenHash: string,
+		expireAt: Date,
+	): Promise<void> {
 		await this.pool.query(
 			`
 			insert into email_verification_tokens (user_id, token_hash, expires_at) values ($1, $2, $3)
@@ -12,7 +26,7 @@ class EmailVerificadoRepository {
 		);
 	}
 
-	async updateEmailVerifiedFalse(user_id) {
+	async updateEmailVerifiedFalse(user_id: string): Promise<void> {
 		await this.pool.query(
 			`
             UPDATE users
@@ -23,7 +37,11 @@ class EmailVerificadoRepository {
 		);
 	}
 
-	async searchUserByEmail(email) {
+	async searchUserByEmail(
+		email: string,
+	): Promise<
+		{ id: string; email: string; email_verified: boolean } | undefined
+	> {
 		const { rows } = await this.pool.query(
 			`
 					SELECT id,email,email_verified
@@ -36,7 +54,7 @@ class EmailVerificadoRepository {
 		return rows[0];
 	}
 
-	async deleteEmailVerificationtokensById(userId) {
+	async deleteEmailVerificationtokensById(userId: string): Promise<void> {
 		await this.pool.query(
 			`
 					DELETE
@@ -47,7 +65,10 @@ class EmailVerificadoRepository {
 		);
 	}
 
-	async updateUserEmailVerificadoTransitionById(clients, userId) {
+	async updateUserEmailVerificadoTransitionById(
+		clients: DB,
+		userId: string,
+	): Promise<void> {
 		await clients.query(
 			`
                 UPDATE users
@@ -59,7 +80,10 @@ class EmailVerificadoRepository {
 		);
 	}
 
-	async deleteEmailVerificationtokensTransitionById(clients, userId) {
+	async deleteEmailVerificationtokensTransitionById(
+		clients: DB,
+		userId: string,
+	): Promise<void> {
 		await clients.query(
 			`
                 delete from email_verification_tokens where user_id = $1`,
@@ -67,11 +91,15 @@ class EmailVerificadoRepository {
 		);
 	}
 
-	async searchEmailVerificationTokensByTokenHash(tokenHash) {
-		const { rows } = await this.pool.query(
-			`
-            select * from email_verification_tokens where token_hash = $1
-            `,
+	async searchEmailVerificationTokensByTokenHash(
+		clients: DB,
+		tokenHash: string,
+	): Promise<EmailVerificado | undefined> {
+		const { rows } = await clients.query(
+			`SELECT user_id, expires_at
+         FROM email_verification_tokens
+         WHERE token_hash = $1
+         FOR UPDATE`,
 			[tokenHash],
 		);
 

@@ -1,11 +1,16 @@
 import crypto from "crypto";
+import type { DB } from "../../../database/postgres.ts";
 import logger from "../../../logger/pino.ts";
 import MailResendEmailVerifiedService from "../../mail/services/MailResendEmailVerfifiedService.ts";
 import EmailVerificadoRepository from "./emailVerificadoRepository.ts";
 import { emailUserSchema, userIdSchema } from "./emailVerificadoSchema.ts";
 
 class EmailVerificadoAdapter {
-	constructor(pool) {
+	private readonly pool: DB;
+	private readonly mailResendEmailVerifiedService: MailResendEmailVerifiedService;
+	private readonly emailVerificadoRepository: EmailVerificadoRepository;
+
+	constructor(pool: DB) {
 		this.pool = pool;
 
 		this.mailResendEmailVerifiedService = new MailResendEmailVerifiedService(
@@ -15,7 +20,10 @@ class EmailVerificadoAdapter {
 		this.emailVerificadoRepository = new EmailVerificadoRepository(this.pool);
 	}
 
-	async verificandoEmailUser(userId, email) {
+	async verificandoEmailUser(
+		userId: string,
+		email: string,
+	): Promise<{ message: string }> {
 		const user_id = userIdSchema.parse(userId);
 
 		const email_verified = emailUserSchema.parse(email);
@@ -35,7 +43,7 @@ class EmailVerificadoAdapter {
 		await this.emailVerificadoRepository.updateEmailVerifiedFalse(user_id);
 
 		await this.mailResendEmailVerifiedService.sendEmailVerified(
-			email_verified,
+			email_verified.email,
 			token,
 		);
 
