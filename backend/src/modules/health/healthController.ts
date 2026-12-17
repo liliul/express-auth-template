@@ -1,14 +1,16 @@
-import HealthRepository from "./healthRepository.ts";
+import type { Request, Response } from "express";
+import type HealthRepository from "./healthRepository.ts";
 
 class HealthController {
-	constructor(pool) {
-		this.pool = pool;
-		this.healthRepository = new HealthRepository(this.pool);
+	private readonly healthRepository: HealthRepository;
+
+	constructor(healthRepository: HealthRepository) {
+		this.healthRepository = healthRepository;
 
 		this.healthCheck = this.healthCheck.bind(this);
 	}
 
-	async healthCheck(req, res) {
+	async healthCheck(_: Request, res: Response): Promise<Response> {
 		try {
 			const db = await this.healthRepository.checkDatabase();
 
