@@ -184,26 +184,47 @@ class UserService {
 			);
 		}
 
-		if (password === newpassword) {
+		const verificarNovaPassword = await this.IsPasswordArgon2.verifyPassword(
+			newpassword,
+			user.password,
+		);
+
+		if (verificarNovaPassword) {
 			logger.warn({
 				event: "CURRENT_PASSWORD_FOUND",
 				userId: user.id,
 			});
 
-			throw new AppError("A nova senha deve ser diferente da atual", 401);
+			throw new AppError("A nova senha deve ser diferente da atual", 400);
 		}
 
 		const hashedPassword =
 			await this.IsPasswordArgon2.hashPassword(newpassword);
 
-		await this.userRepository.updatePasswordRepository(userId, hashedPassword);
+		const client = await this.pool.connect();
+		try {
+			await client.query("BEGIN");
 
-		await this.authRefreshTokenRepository.deleteByUserId(userId);
+			await this.userRepository.updatePasswordRepository(
+				userId,
+				hashedPassword,
+				client,
+			);
 
-		logger.info({
-			event: "UPDATE_PASSWORD_SUCCESS",
-			userId: user.id,
-		});
+			await this.authRefreshTokenRepository.deleteByUserId(userId, client);
+
+			await client.query("COMMIT");
+
+			logger.info({
+				event: "UPDATE_PASSWORD_SUCCESS",
+				userId: user.id,
+			});
+		} catch (error) {
+			await client.query("ROLLBACK");
+			throw error;
+		} finally {
+			client.release();
+		}
 	}
 }
 

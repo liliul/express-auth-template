@@ -48,11 +48,14 @@ class UserRepository {
       LIMIT 1
     `;
 
-		const { rows } = await this.pool.query(query, [id]);
+		const { rows } = await this.pool.query<InfoAuthUser>(query, [id]);
 		return rows[0];
 	}
 
-	async updateNameRepository(userId, name) {
+	async updateNameRepository(
+		userId: string,
+		name: string,
+	): Promise<UpdateNameUser | undefined> {
 		const query = `
       UPDATE users
       SET
@@ -61,21 +64,27 @@ class UserRepository {
       `;
 
 		const value = [userId, name ?? null];
-		const { rows } = await this.pool.query(query, value);
+		const { rows } = await this.pool.query<UpdateNameUser>(query, value);
 
 		return rows[0];
 	}
 
-	async findByUpdatePassword(userId) {
+	async findByInfoPassword(
+		userId: string,
+	): Promise<InfoPasswordUser | undefined> {
 		const query = `
 		 SELECT id, password FROM users WHERE id = $1 LIMIT 1
 		`;
-		const { rows } = await this.pool.query(query, [userId]);
+		const { rows } = await this.pool.query<InfoPasswordUser>(query, [userId]);
 
 		return rows[0];
 	}
 
-	async updatePasswordRepository(userId, hashedPassword) {
+	async updatePasswordRepository(
+		userId: string,
+		hashedPassword: string,
+		clients: DB,
+	): Promise<Pick<User, "id"> | undefined> {
 		const query = `
       UPDATE users
       SET
@@ -85,12 +94,14 @@ class UserRepository {
       `;
 
 		const value = [userId, hashedPassword ?? null];
-		const { rows } = await this.pool.query(query, value);
+		const { rows } = await clients.query<Pick<User, "id">>(query, value);
 
 		return rows[0];
 	}
 
-	async findByEmail(email) {
+	async findByEmail(
+		email: string,
+	): Promise<Pick<User, "id" | "name" | "email"> | undefined> {
 		const query = `
       SELECT id, name, email
       FROM users

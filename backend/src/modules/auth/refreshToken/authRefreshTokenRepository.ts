@@ -68,8 +68,8 @@ class AuthRefreshTokenRepository {
 		]);
 	}
 
-	async deleteByUserId(userId: string): Promise<void> {
-		await this.pool.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [
+	async deleteByUserId(userId: string, clients: DB): Promise<void> {
+		await clients.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [
 			userId,
 		]);
 	}
