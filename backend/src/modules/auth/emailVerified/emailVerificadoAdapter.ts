@@ -26,7 +26,7 @@ class EmailVerificadoAdapter {
 	): Promise<{ message: string }> {
 		const user_id = userIdSchema.parse(userId);
 
-		const email_verified = emailUserSchema.parse(email);
+		const email_verified = emailUserSchema.parse({ email });
 
 		const token = crypto.randomBytes(32).toString("hex");
 

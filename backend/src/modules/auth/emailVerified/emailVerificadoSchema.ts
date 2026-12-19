@@ -6,7 +6,7 @@ export const emailUserSchema = z.object({
 
 export const userIdSchema = z.string().uuid();
 
-export const emailTokenSchema = z.string().length(64, "Token inválido");
+export const emailTokenSchema = z.string().length(32, "Token inválido");
 
 export const urlSchema = z.object({
 	url: z.string().url("URL inválida"),

@@ -5,8 +5,6 @@ import type EmailVerifiedService from "./emailVerificadoService.ts";
 
 const __dirname = path.resolve();
 
-import { emailTokenSchema } from "./emailVerificadoSchema.ts";
-
 type EmailVerifiedControllerDependencies = {
 	emailVerifiedService: EmailVerifiedService;
 };
@@ -21,10 +19,10 @@ class EmailVerifiedController {
 	}
 
 	async emailVerifield(req: Request, res: Response, next: NextFunction) {
-		const token = emailTokenSchema.parse(req.query);
+		const token = req.query;
 
 		try {
-			await this.emailVerifiedService.emailVerifield(token);
+			await this.emailVerifiedService.emailVerifield(token.token as string);
 
 			// return res.status(200).json({message: 'Email verificado'})
 			return res.sendFile(path.join(__dirname, "public/emailVerificado.html"));
