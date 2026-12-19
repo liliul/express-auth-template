@@ -6,3 +6,5 @@ export const refreshTokenSchema = z.object({
 		message: "Refresh token inválido",
 	}),
 });
+
+export type RefreshTokenSchema = z.infer<typeof refreshTokenSchema>;

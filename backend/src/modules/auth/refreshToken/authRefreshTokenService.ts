@@ -1,17 +1,31 @@
 import crypto from "node:crypto";
-import jwt from "jsonwebtoken";
 import { AppError } from "../../../errors/appErrors/index.ts";
+import type { IJwtTokenService } from "../../../utils/jwtTokenService.ts";
 import { resolvePermissionsJwt } from "../../../utils/resolvePermissions.ts";
-import UserRepository from "../users/userRepository.ts";
-import AuthRefreshTokenRepository from "./authRefreshTokenRepository.ts";
+import type UserRepository from "../users/userRepository.ts";
+import type AuthRefreshTokenRepository from "./authRefreshTokenRepository.ts";
+
+type AuthRefreshTokenServiceDepedencies = {
+	authRefreshTokenRepository: AuthRefreshTokenRepository;
+	userRepository: UserRepository;
+	jwtTokenService: IJwtTokenService;
+};
 
 class AuthRefreshTokenService {
-	constructor(pool) {
-		this.pool = pool;
-		this.authRefreshTokenRepository = new AuthRefreshTokenRepository(this.pool);
-		this.userRepository = new UserRepository(this.pool);
+	private readonly authRefreshTokenRepository;
+	private readonly userRepository;
+	private readonly jwtTokenService;
+
+	constructor({
+		authRefreshTokenRepository,
+		userRepository,
+		jwtTokenService,
+	}: AuthRefreshTokenServiceDepedencies) {
+		this.authRefreshTokenRepository = authRefreshTokenRepository;
+		this.userRepository = userRepository;
+		this.jwtTokenService = jwtTokenService;
 	}
-	async refreshService(refreshToken) {
+	async refreshService(refreshToken: string) {
 		const token =
 			await this.authRefreshTokenRepository.findByToken(refreshToken);
 
@@ -24,12 +38,12 @@ class AuthRefreshTokenService {
 		const newRefreshToken = crypto.randomUUID();
 
 		await this.authRefreshTokenRepository.create({
-			userId: token.user_id,
+			userId: token.userId,
 			token: newRefreshToken,
 			expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
 		});
 
-		const userId = await this.userRepository.findByUserId(token.user_id);
+		const userId = await this.userRepository.findByUserId(token.userId);
 
 		if (!userId) {
 			throw new AppError("Busca pelo o user_id falhou ou não existe", 401);
@@ -37,15 +51,11 @@ class AuthRefreshTokenService {
 
 		const permissions = resolvePermissionsJwt(userId.roles);
 
-		const newAccessToken = jwt.sign(
-			{ roles: userId.roles, permissions },
-			process.env.JWT_SECRET,
-			{
-				subject: userId.id,
-				expiresIn: process.env.JWT_EXPIRES_IN,
-				algorithm: "HS256",
-			},
-		);
+		const newAccessToken = this.jwtTokenService.generateAccessToken({
+			userId: userId.id,
+			roles: userId.roles,
+			permissions: permissions,
+		});
 
 		return {
 			accessToken: newAccessToken,
@@ -53,7 +63,7 @@ class AuthRefreshTokenService {
 		};
 	}
 
-	async logoutService(refreshToken) {
+	async logoutService(refreshToken: string): Promise<void> {
 		const verificarTokenExiste =
 			await this.authRefreshTokenRepository.findByToken(refreshToken);
 

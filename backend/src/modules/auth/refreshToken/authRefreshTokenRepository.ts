@@ -1,13 +1,35 @@
-import HashTokenService from "../../../utils/hashTokenService.ts";
+import type { DB } from "../../../database/postgres.ts";
+import type { IHashTokenService } from "../../../utils/hashTokenService.ts";
+
+type uuidToken = string;
+
+type AuthRefreshTokenType = {
+	id: uuidToken;
+	userId: uuidToken;
+	token: uuidToken;
+	expiresAt: Date;
+	createdAt: Date;
+};
+
+export type createRefreshToken = Pick<
+	AuthRefreshTokenType,
+	"userId" | "token" | "expiresAt"
+>;
 
 class AuthRefreshTokenRepository {
-	constructor(pool) {
-		this.pool = pool;
+	private readonly pool: DB;
+	private readonly hashTokenService: IHashTokenService;
 
-		this.hashTokenService = new HashTokenService();
+	constructor(pool: DB, hashTokenService: IHashTokenService) {
+		this.pool = pool;
+		this.hashTokenService = hashTokenService;
 	}
 
-	async create({ userId, token, expiresAt }) {
+	async create({
+		userId,
+		token,
+		expiresAt,
+	}: createRefreshToken): Promise<void> {
 		const hashToken = this.hashTokenService.hashRefreshToken(token);
 
 		await this.pool.query(
@@ -19,12 +41,12 @@ class AuthRefreshTokenRepository {
 		);
 	}
 
-	async findByToken(token) {
+	async findByToken(token: string): Promise<AuthRefreshTokenType | undefined> {
 		const hashToken = this.hashTokenService.hashRefreshToken(token);
 
-		const { rows } = await this.pool.query(
+		const { rows } = await this.pool.query<AuthRefreshTokenType>(
 			`
-      SELECT * FROM refresh_tokens
+      SELECT id, user_id AS "userId", token, expires_at AS "expiresAt", created_at AS "createdAt" FROM refresh_tokens
       WHERE token = $1 AND expires_at > NOW()
       LIMIT 1
     `,
@@ -34,11 +56,11 @@ class AuthRefreshTokenRepository {
 		return rows[0];
 	}
 
-	async deleteById(id) {
+	async deleteById(id: string): Promise<void> {
 		await this.pool.query(`DELETE FROM refresh_tokens WHERE id = $1`, [id]);
 	}
 
-	async deleteByToken(token) {
+	async deleteByToken(token: string): Promise<void> {
 		const hashToken = this.hashTokenService.hashRefreshToken(token);
 
 		await this.pool.query(`DELETE FROM refresh_tokens WHERE token = $1`, [
@@ -46,7 +68,7 @@ class AuthRefreshTokenRepository {
 		]);
 	}
 
-	async deleteByUserId(userId) {
+	async deleteByUserId(userId: string): Promise<void> {
 		await this.pool.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [
 			userId,
 		]);

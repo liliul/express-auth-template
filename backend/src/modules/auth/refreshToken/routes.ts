@@ -3,11 +3,28 @@ import { constsRateLimit } from "../../../consts/index.ts";
 import { pool } from "../../../database/postgres.ts";
 import AuthRoutesJwt from "../../../middlewares/jwt/authRoutesJwt.ts";
 import { refreshRateLimit } from "../../../middlewares/rateLimit/rateLimit.ts";
+import HashTokenService from "../../../utils/hashTokenService.ts";
+import JwtTokenService from "../../../utils/jwtTokenService.ts";
+import { auditoriaController } from "../../auditoria/auditoriaContainer.ts";
+import UserRepository from "../users/userRepository.ts";
 import AuthRefreshTokenController from "./authRefreshTokenController.ts";
+import AuthRefreshTokenRepository from "./authRefreshTokenRepository.ts";
+import AuthRefreshTokenService from "./authRefreshTokenService.ts";
 
 const authRefresToken = exepress.Router();
 
-const authRefreshTokenController = new AuthRefreshTokenController(pool);
+const hashTokenService = new HashTokenService();
+const repository = new AuthRefreshTokenRepository(pool, hashTokenService);
+const service = new AuthRefreshTokenService({
+	authRefreshTokenRepository: repository,
+	userRepository: new UserRepository(pool),
+	jwtTokenService: new JwtTokenService(),
+});
+const authRefreshTokenController = new AuthRefreshTokenController({
+	authRefreshTokenService: service,
+	auditoriaController: auditoriaController,
+	authRefreshTokenRepository: repository,
+});
 const JWT = new AuthRoutesJwt();
 
 authRefresToken.post(
