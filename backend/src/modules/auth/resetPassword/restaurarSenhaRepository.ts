@@ -1,6 +1,6 @@
 import type { DB } from "../../../database/postgres.ts";
 
-type CreateType = {
+export type CreateType = {
 	id: string;
 	userId: string;
 	tokenHash: string;
@@ -17,8 +17,9 @@ class RestaurarSenhaRepository {
 	async create({
 		userId,
 		tokenHash,
-		expiresAt,
-	}: CreateType): Promise<Pick<CreateType, "id">> {
+	}: Pick<CreateType, "userId" | "tokenHash">): Promise<
+		Pick<CreateType, "id">
+	> {
 		const query = `
       INSERT INTO password_resets (user_id, token_hash, expires_at)
       VALUES ($1, $2, NOW() + INTERVAL '15 minutes')

@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import express from "express";
 import IsPasswordArgon2 from "../../../configs/argon2.ts";
 import { pool } from "../../../database/postgres.ts";
+import logger from "../../../logger/pino.ts";
 import {
 	publicRateLimit,
 	resetPasswordRateLimit,
@@ -12,6 +13,8 @@ import JwtTokenService from "../../../utils/jwtTokenService.ts";
 import AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.ts";
 import { userRepository } from "../users/userContainer.ts";
 import EsqueciSenhaController from "./esqueciSenhaController.ts";
+import EsqueciSenhaService from "./esqueciSenhaService.ts";
+import MailService from "./mailService.ts";
 import RestaurarSenhaController from "./restaurarSenhaControlle.ts";
 import RestaurarSenhaRepository from "./restaurarSenhaRepository.ts";
 import RestaurarSenhaService from "./restaurarSenhaService.ts";
@@ -19,8 +22,6 @@ import RestaurarSenhaService from "./restaurarSenhaService.ts";
 const __dirname = path.resolve();
 
 const resetPassword = express.Router();
-
-const esqueciSenha = new EsqueciSenhaController(pool);
 
 const restaurarSenhaRepository = new RestaurarSenhaRepository(pool);
 const restaurarSenhaService = new RestaurarSenhaService({
@@ -34,7 +35,15 @@ const restaurarSenhaService = new RestaurarSenhaService({
 	jwtTokenService: new JwtTokenService(),
 	pool: pool,
 });
+
 const restaurarSenha = new RestaurarSenhaController(restaurarSenhaService);
+
+const esqueciSenhaService = new EsqueciSenhaService({
+	userRepository,
+	restaurarSenhaRepository,
+	mailService: new MailService(logger),
+});
+const esqueciSenha = new EsqueciSenhaController(esqueciSenhaService);
 
 resetPassword.post(
 	"/esqueci-senha",
