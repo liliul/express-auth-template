@@ -1,21 +1,39 @@
+import type { DB } from "../../../database/postgres.ts";
+
+type CreateType = {
+	id: string;
+	userId: string;
+	tokenHash: string;
+	expiresAt?: Date;
+};
+
 class RestaurarSenhaRepository {
-	constructor(pool) {
+	private readonly pool: DB;
+
+	constructor(pool: DB) {
 		this.pool = pool;
 	}
 
-	async create({ userId, tokenHash, expiresAt }) {
+	async create({
+		userId,
+		tokenHash,
+		expiresAt,
+	}: CreateType): Promise<Pick<CreateType, "id">> {
 		const query = `
       INSERT INTO password_resets (user_id, token_hash, expires_at)
       VALUES ($1, $2, NOW() + INTERVAL '15 minutes')
       RETURNING id
     `;
 
-		const { rows } = await this.pool.query(query, [userId, tokenHash]);
+		const { rows } = await this.pool.query<Pick<CreateType, "id">>(query, [
+			userId,
+			tokenHash,
+		]);
 
 		return rows[0];
 	}
 
-	async findValidByUser(userId) {
+	async findValidByUser(userId: string) {
 		const query = `
     SELECT *
     FROM password_resets
@@ -30,7 +48,7 @@ class RestaurarSenhaRepository {
 		return rows;
 	}
 
-	async invalidateAll(userId) {
+	async invalidateAll(userId: string, clients: DB) {
 		const query = `
     UPDATE password_resets
     SET used = true
@@ -38,10 +56,10 @@ class RestaurarSenhaRepository {
       AND used = false
   `;
 
-		await this.pool.query(query, [userId]);
+		await clients.query(query, [userId]);
 	}
 
-	async findValidByTokenHash(tokenHash) {
+	async findValidByTokenHash(tokenHash: string, clients: DB) {
 		const query = `
     SELECT *
 	FROM password_resets
@@ -51,14 +69,14 @@ class RestaurarSenhaRepository {
 	LIMIT 1
   `;
 
-		const { rows } = await this.pool.query(query, [tokenHash]);
+		const { rows } = await clients.query(query, [tokenHash]);
 
 		console.log("RAW RESULT:", rows);
 
 		return rows[0];
 	}
 
-	async findValidByToken(tokenHash) {
+	async findValidByToken(tokenHash: string) {
 		const query = `
     SELECT *
     FROM password_resets

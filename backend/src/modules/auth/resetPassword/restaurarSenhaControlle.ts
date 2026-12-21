@@ -1,21 +1,22 @@
+import type { NextFunction, Request, Response } from "express";
 import {
 	authCookiesAccessTokenConfig,
 	authCookiesRefreshTokenConfig,
 } from "../../../configs/cookies.ts";
 import { AppError } from "../../../errors/appErrors/index.ts";
-import RestaurarSenhaService from "./restaurarSenhaService.ts";
+import type RestaurarSenhaService from "./restaurarSenhaService.ts";
 import { updatePasswordSchema } from "./schemaZod.ts";
 
 class RestaurarSenhaController {
-	constructor(pool) {
-		this.pool = pool;
+	private readonly restaurarSenhaService;
 
-		this.restaurarSenhaService = new RestaurarSenhaService(this.pool);
+	constructor(restaurarSenhaService: RestaurarSenhaService) {
+		this.restaurarSenhaService = restaurarSenhaService;
 
 		this.resetPassword = this.resetPassword.bind(this);
 	}
 
-	async resetPassword(req, res, next) {
+	async resetPassword(req: Request, res: Response, next: NextFunction) {
 		try {
 			const { newPassword } = updatePasswordSchema.parse(req.body);
 
@@ -25,6 +26,10 @@ class RestaurarSenhaController {
 				token,
 				newPassword,
 			);
+
+			if (!response) {
+				throw new AppError("Falha na resposta do restar senha.", 400);
+			}
 
 			res.cookie(
 				"accessToken",

@@ -1,88 +1,141 @@
-import crypto from "crypto";
-import jwt from "jsonwebtoken";
-import IsPasswordArgon2 from "../../../configs/argon2.ts";
+import crypto from "node:crypto";
+import type { Pool } from "pg";
+import type IsPasswordArgon2 from "../../../configs/argon2.ts";
 import { AppError } from "../../../errors/appErrors/index.ts";
 import logger from "../../../logger/pino.ts";
+import type JwtTokenService from "../../../utils/jwtTokenService.ts";
 import { resolvePermissionsJwt } from "../../../utils/resolvePermissions.ts";
-import AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.ts";
-import UserRepository from "../users/userRepository.ts";
-import RestaurarSenhaRepository from "./restaurarSenhaRepository.ts";
+import type AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.ts";
+import type UserRepository from "../users/userRepository.ts";
+import type RestaurarSenhaRepository from "./restaurarSenhaRepository.ts";
+
+type RestaurarSenhaServiceDepedencies = {
+	restaurarSenhaRepository: RestaurarSenhaRepository;
+	userRepository: UserRepository;
+	isPasswordArgon2: IsPasswordArgon2;
+	authRefreshTokenRepository: AuthRefreshTokenRepository;
+	jwtTokenService: JwtTokenService;
+	pool: Pool;
+};
 
 class RestaurarSenhaService {
-	constructor(pool) {
-		this.pool = pool;
+	private readonly restaurarSenhaRepository: RestaurarSenhaRepository;
+	private readonly userRepository: UserRepository;
+	private readonly isPasswordArgon2: IsPasswordArgon2;
+	private readonly authRefreshTokenRepository: AuthRefreshTokenRepository;
+	private readonly jwtTokenService: JwtTokenService;
+	private readonly pool: Pool;
 
-		this.restaurarSenhaRepository = new RestaurarSenhaRepository(this.pool);
-		this.userRepository = new UserRepository(this.pool);
-		this.isPasswordArgon2 = new IsPasswordArgon2();
-		this.authRefreshTokenRepository = new AuthRefreshTokenRepository(this.pool);
+	constructor({
+		restaurarSenhaRepository,
+		userRepository,
+		isPasswordArgon2,
+		authRefreshTokenRepository,
+		jwtTokenService,
+		pool,
+	}: RestaurarSenhaServiceDepedencies) {
+		this.restaurarSenhaRepository = restaurarSenhaRepository;
+		this.userRepository = userRepository;
+		this.isPasswordArgon2 = isPasswordArgon2;
+		this.authRefreshTokenRepository = authRefreshTokenRepository;
+		this.jwtTokenService = jwtTokenService;
+		this.pool = pool;
 	}
 
-	async resetPasswordService(token, newPassword) {
+	async resetPasswordService(token: string, newPassword: string) {
 		if (!token) {
 			throw new AppError("Token não informado", 401);
 		}
 
 		const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
-		const restaurarRegistro =
-			await this.restaurarSenhaRepository.findValidByTokenHash(tokenHash);
-
-		if (!restaurarRegistro) {
-			logger.warn({
-				event: "PASSWORD_RESET_INVALID_TOKEN",
-			});
-
-			throw new AppError("Token inválido ou expirado", 400);
-		}
-
 		const hashedPassword =
 			await this.isPasswordArgon2.hashPassword(newPassword);
 
-		await this.userRepository.updatePasswordRepository(
-			restaurarRegistro.user_id,
-			hashedPassword,
-		);
+		const client = await this.pool.connect();
+		try {
+			await client.query("BEGIN");
 
-		await this.restaurarSenhaRepository.invalidateAll(
-			restaurarRegistro.user_id,
-		);
+			const restaurarRegistro =
+				await this.restaurarSenhaRepository.findValidByTokenHash(
+					tokenHash,
+					client,
+				);
 
-		await this.authRefreshTokenRepository.deleteByUserId(
-			restaurarRegistro.user_id,
-		);
-		const userId = await this.userRepository.findByUserId(
-			restaurarRegistro.user_id,
-		);
+			if (!restaurarRegistro) {
+				logger.warn({
+					event: "PASSWORD_RESET_INVALID_TOKEN",
+				});
 
-		const newRefreshToken = crypto.randomUUID();
-		const permissions = resolvePermissionsJwt(userId.roles);
+				throw new AppError("Token inválido ou expirado", 400);
+			}
 
-		const newAccessToken = jwt.sign(
-			{ roles: userId.roles, permissions },
-			process.env.JWT_SECRET,
-			{
-				subject: userId.id,
-				expiresIn: process.env.JWT_EXPIRES_IN,
-				algorithm: "HS256",
-			},
-		);
+			await this.userRepository.updatePasswordRepository(
+				restaurarRegistro.user_id,
+				hashedPassword,
+				client,
+			);
 
-		await this.authRefreshTokenRepository.create({
-			userId: restaurarRegistro.user_id,
-			token: newRefreshToken,
-			expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-		});
+			await this.restaurarSenhaRepository.invalidateAll(
+				restaurarRegistro.user_id,
+				client,
+			);
 
-		logger.info({
-			event: "PASSWORD_RESET_SUCCESS",
-			userId: restaurarRegistro.user_id,
-		});
+			await this.authRefreshTokenRepository.deleteByUserId(
+				restaurarRegistro.user_id,
+				client,
+			);
+			const userId = await this.userRepository.findByUserId(
+				restaurarRegistro.user_id,
+			);
 
-		return {
-			newAccessToken,
-			newRefreshToken,
-		};
+			if (!userId) {
+				throw new AppError("Busca pelo o user_id falhou ou não existe", 400);
+			}
+
+			const newRefreshToken = crypto.randomUUID();
+			const permissions = resolvePermissionsJwt(userId?.roles);
+
+			const newAccessToken = this.jwtTokenService.generateAccessToken({
+				userId: userId?.id,
+				roles: userId?.roles,
+				permissions: permissions,
+			});
+
+			await this.authRefreshTokenRepository.create({
+				userId: restaurarRegistro.user_id,
+				token: newRefreshToken,
+				expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+			});
+
+			await client.query("COMMIT");
+
+			logger.info({
+				event: "PASSWORD_RESET_SUCCESS",
+				userId: restaurarRegistro.user_id,
+			});
+
+			return {
+				newAccessToken,
+				newRefreshToken,
+			};
+		} catch (error: unknown) {
+			try {
+				await client.query("ROLLBACK");
+			} catch (rollbackError) {
+				logger.error({
+					event: "PASSWORD_RESET_ROLLBACK_FAILED",
+					error: rollbackError,
+				});
+			}
+
+			logger.error({
+				event: "PASSWORD_RESET_FAILED",
+				error,
+			});
+		} finally {
+			client.release();
+		}
 	}
 }
 

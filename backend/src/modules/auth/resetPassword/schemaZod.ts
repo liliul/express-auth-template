@@ -11,3 +11,6 @@ export const updatePasswordSchema = z.object({
 export const validarEmailSchema = z.object({
 	email: z.string().email("Email inválido"),
 });
+
+export type UpdatePasswordDto = z.infer<typeof updatePasswordSchema>;
+export type ValidarEmailDto = z.infer<typeof validarEmailSchema>;
