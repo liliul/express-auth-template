@@ -1,11 +1,9 @@
 import crypto from "node:crypto";
-import jwt from "jsonwebtoken";
-import type { StringValue } from "ms";
 import type IsPasswordArgon2 from "../../../configs/argon2.ts";
-import { env } from "../../../configs/env.ts";
 import type Database from "../../../database/database.ts";
 import { AppError } from "../../../errors/appErrors/index.ts";
 import logger from "../../../logger/pino.ts";
+import type JwtTokenService from "../../../utils/jwtTokenService.ts";
 import { resolvePermissionsJwt } from "../../../utils/resolvePermissions.ts";
 import type EmailVerificadoAdapter from "../emailVerified/emailVerificadoAdapter.ts";
 import type AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.ts";
@@ -17,6 +15,7 @@ class UserService {
 	private readonly emailVerificadoAdapter: EmailVerificadoAdapter;
 	private readonly IsPasswordArgon2: IsPasswordArgon2;
 	private readonly pool: Database;
+	private readonly jwtTokenService: JwtTokenService;
 
 	constructor({
 		userRepository,
@@ -24,18 +23,21 @@ class UserService {
 		emailVerificadoAdapter,
 		IsPasswordArgon2,
 		pool,
+		jwtTokenService,
 	}: {
 		userRepository: UserRepository;
 		authRefreshTokenRepository: AuthRefreshTokenRepository;
 		emailVerificadoAdapter: EmailVerificadoAdapter;
 		IsPasswordArgon2: IsPasswordArgon2;
 		pool: Database;
+		jwtTokenService: JwtTokenService;
 	}) {
 		this.userRepository = userRepository;
 		this.authRefreshTokenRepository = authRefreshTokenRepository;
 		this.emailVerificadoAdapter = emailVerificadoAdapter;
 		this.IsPasswordArgon2 = IsPasswordArgon2;
 		this.pool = pool;
+		this.jwtTokenService = jwtTokenService;
 	}
 
 	async createUserService(
@@ -125,18 +127,11 @@ class UserService {
 
 		const permissions = resolvePermissionsJwt(user.roles);
 
-		const newAccessToken = jwt.sign(
-			{
-				roles: user.roles,
-				permissions,
-			},
-			env.JWT_SECRET,
-			{
-				subject: user.id,
-				expiresIn: (env.JWT_EXPIRES_IN || "15m") as StringValue,
-				algorithm: "HS256",
-			},
-		);
+		const newAccessToken = this.jwtTokenService.generateAccessToken({
+			userId: user.id,
+			roles: user.roles,
+			permissions: permissions,
+		});
 
 		const newRefreshToken = crypto.randomUUID();
 
