@@ -1,4 +1,4 @@
-import type { DB } from "../../../database/postgres.ts";
+import type Database from "../../../database/database.ts";
 import type { IHashTokenService } from "../../../utils/hashTokenService.ts";
 
 type uuidToken = string;
@@ -17,10 +17,10 @@ export type createRefreshToken = Pick<
 >;
 
 class AuthRefreshTokenRepository {
-	private readonly pool: DB;
+	private readonly pool: Database;
 	private readonly hashTokenService: IHashTokenService;
 
-	constructor(pool: DB, hashTokenService: IHashTokenService) {
+	constructor(pool: Database, hashTokenService: IHashTokenService) {
 		this.pool = pool;
 		this.hashTokenService = hashTokenService;
 	}
@@ -68,8 +68,8 @@ class AuthRefreshTokenRepository {
 		]);
 	}
 
-	async deleteByUserId(userId: string, clients: DB): Promise<void> {
-		await clients.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [
+	async deleteByUserId(userId: string): Promise<void> {
+		await this.pool.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [
 			userId,
 		]);
 	}

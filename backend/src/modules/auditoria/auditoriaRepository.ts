@@ -1,4 +1,4 @@
-import type { DB } from "../../database/postgres.ts";
+import type Database from "../../database/database.ts";
 
 export type AuditoriaAuth = {
 	userId?: string;
@@ -10,9 +10,9 @@ export type AuditoriaAuth = {
 };
 
 class AuditoriaRepository {
-	private readonly pool: DB;
+	private readonly pool: Database;
 
-	constructor(pool: DB) {
+	constructor(pool: Database) {
 		this.pool = pool;
 	}
 

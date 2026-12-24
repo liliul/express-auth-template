@@ -1,4 +1,4 @@
-import type { DB } from "../../../database/postgres.ts";
+import type Database from "../../../database/database.ts";
 
 type EmailVerificado = {
 	user_id: string;
@@ -8,8 +8,8 @@ type EmailVerificado = {
 };
 
 class EmailVerificadoRepository {
-	private readonly pool: DB;
-	constructor(pool: DB) {
+	private readonly pool: Database;
+	constructor(pool: Database) {
 		this.pool = pool;
 	}
 
@@ -42,7 +42,11 @@ class EmailVerificadoRepository {
 	): Promise<
 		{ id: string; email: string; email_verified: boolean } | undefined
 	> {
-		const { rows } = await this.pool.query(
+		const { rows } = await this.pool.query<{
+			id: string;
+			email: string;
+			email_verified: boolean;
+		}>(
 			`
 					SELECT id,email,email_verified
 					FROM users
@@ -65,11 +69,8 @@ class EmailVerificadoRepository {
 		);
 	}
 
-	async updateUserEmailVerificadoTransitionById(
-		clients: DB,
-		userId: string,
-	): Promise<void> {
-		await clients.query(
+	async updateUserEmailVerificadoTransitionById(userId: string): Promise<void> {
+		await this.pool.query(
 			`
                 UPDATE users
                 SET email_verified = true
@@ -81,10 +82,9 @@ class EmailVerificadoRepository {
 	}
 
 	async deleteEmailVerificationtokensTransitionById(
-		clients: DB,
 		userId: string,
 	): Promise<void> {
-		await clients.query(
+		await this.pool.query(
 			`
                 delete from email_verification_tokens where user_id = $1`,
 			[userId],
@@ -92,10 +92,9 @@ class EmailVerificadoRepository {
 	}
 
 	async searchEmailVerificationTokensByTokenHash(
-		clients: DB,
 		tokenHash: string,
 	): Promise<EmailVerificado | undefined> {
-		const { rows } = await clients.query(
+		const { rows } = await this.pool.query<EmailVerificado>(
 			`SELECT user_id, expires_at
          FROM email_verification_tokens
          WHERE token_hash = $1

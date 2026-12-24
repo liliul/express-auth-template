@@ -53,7 +53,7 @@ class AuthRefreshTokenService {
 
 		const newAccessToken = this.jwtTokenService.generateAccessToken({
 			userId: userId.id,
-			roles: userId.roles,
+			roles: Array.isArray(userId.roles) ? userId.roles : [userId.roles],
 			permissions: permissions,
 		});
 

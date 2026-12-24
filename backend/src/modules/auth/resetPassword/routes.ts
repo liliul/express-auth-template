@@ -2,6 +2,7 @@ import path from "node:path";
 import type { Request, Response } from "express";
 import express from "express";
 import IsPasswordArgon2 from "../../../configs/argon2.ts";
+import Database from "../../../database/database.ts";
 import { pool } from "../../../database/postgres.ts";
 import logger from "../../../logger/pino.ts";
 import {
@@ -23,17 +24,19 @@ const __dirname = path.resolve();
 
 const resetPassword = express.Router();
 
-const restaurarSenhaRepository = new RestaurarSenhaRepository(pool);
+const database = new Database(pool);
+
+const restaurarSenhaRepository = new RestaurarSenhaRepository(database);
 const restaurarSenhaService = new RestaurarSenhaService({
 	restaurarSenhaRepository: restaurarSenhaRepository,
 	userRepository: userRepository,
 	isPasswordArgon2: new IsPasswordArgon2(),
 	authRefreshTokenRepository: new AuthRefreshTokenRepository(
-		pool,
+		database,
 		new HashTokenService(),
 	),
 	jwtTokenService: new JwtTokenService(),
-	pool: pool,
+	pool: database,
 });
 
 const restaurarSenha = new RestaurarSenhaController(restaurarSenhaService);

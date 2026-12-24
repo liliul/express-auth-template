@@ -1,4 +1,4 @@
-import type { DB } from "../../../database/postgres.ts";
+import type Database from "../../../database/database.ts";
 
 export type CreateType = {
 	id: string;
@@ -8,9 +8,9 @@ export type CreateType = {
 };
 
 class RestaurarSenhaRepository {
-	private readonly pool: DB;
+	private readonly pool: Database;
 
-	constructor(pool: DB) {
+	constructor(pool: Database) {
 		this.pool = pool;
 	}
 
@@ -49,7 +49,7 @@ class RestaurarSenhaRepository {
 		return rows;
 	}
 
-	async invalidateAll(userId: string, clients: DB) {
+	async invalidateAll(userId: string) {
 		const query = `
     UPDATE password_resets
     SET used = true
@@ -57,20 +57,22 @@ class RestaurarSenhaRepository {
       AND used = false
   `;
 
-		await clients.query(query, [userId]);
+		await this.pool.query(query, [userId]);
 	}
 
-	async findValidByTokenHash(tokenHash: string, clients: DB) {
+	async findValidByTokenHash(tokenHash: string) {
 		const query = `
-    SELECT *
-	FROM password_resets
-	WHERE token_hash = $1
-	AND used = false
-	AND expires_at > NOW()
-	LIMIT 1
+       SELECT user_id
+        FROM password_resets
+        WHERE token_hash = $1
+          AND used = false
+          AND expires_at > NOW()
+        FOR UPDATE
   `;
 
-		const { rows } = await clients.query(query, [tokenHash]);
+		const { rows } = await this.pool.query<{ user_id: string }>(query, [
+			tokenHash,
+		]);
 
 		console.log("RAW RESULT:", rows);
 

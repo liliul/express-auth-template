@@ -1,5 +1,5 @@
-import crypto from "crypto";
-import type { Pool } from "pg";
+import crypto from "node:crypto";
+import type Database from "../../../database/database.ts";
 import { AppError } from "../../../errors/appErrors/index.ts";
 import type MailResendEmailVerifiedService from "../../mail/services/MailResendEmailVerfifiedService.ts";
 import type EmailVerificadoRepository from "./emailVerificadoRepository.ts";
@@ -12,14 +12,14 @@ export type EmailVerifiedServiceDependencies = {
 class EmailVerifiedService {
 	private readonly mailResendEmailVerifiedService: MailResendEmailVerifiedService;
 	private readonly emailVerificadoRepository: EmailVerificadoRepository;
-	private readonly pool: Pool;
+	private readonly pool: Database;
 
 	constructor(
 		{
 			mailResendEmailVerifiedService,
 			emailVerificadoRepository,
 		}: EmailVerifiedServiceDependencies,
-		pool: Pool,
+		pool: Database,
 	) {
 		this.mailResendEmailVerifiedService = mailResendEmailVerifiedService;
 		this.emailVerificadoRepository = emailVerificadoRepository;
@@ -35,15 +35,10 @@ class EmailVerifiedService {
 			throw new AppError("Token inválido.", 400);
 		}
 
-		const clients = await this.pool.connect();
-
-		try {
-			await clients.query(`BEGIN`);
-
+		await this.pool.transaction(async () => {
 			const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 			const verification =
 				await this.emailVerificadoRepository.searchEmailVerificationTokensByTokenHash(
-					clients,
 					tokenHash,
 				);
 
@@ -56,22 +51,13 @@ class EmailVerifiedService {
 			}
 
 			await this.emailVerificadoRepository.updateUserEmailVerificadoTransitionById(
-				clients,
 				verification.user_id,
 			);
 
 			await this.emailVerificadoRepository.deleteEmailVerificationtokensTransitionById(
-				clients,
 				verification.user_id,
 			);
-
-			await clients.query("COMMIT");
-		} catch (error) {
-			await clients.query("ROLLBACK");
-			throw error;
-		} finally {
-			clients.release();
-		}
+		});
 	}
 
 	async reenviarEmailVerificado(email: string): Promise<void> {

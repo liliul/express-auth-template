@@ -1,16 +1,16 @@
-import crypto from "crypto";
-import type { DB } from "../../../database/postgres.ts";
+import crypto from "node:crypto";
+import type Database from "../../../database/database.ts";
 import logger from "../../../logger/pino.ts";
 import MailResendEmailVerifiedService from "../../mail/services/MailResendEmailVerfifiedService.ts";
 import EmailVerificadoRepository from "./emailVerificadoRepository.ts";
 import { emailUserSchema, userIdSchema } from "./emailVerificadoSchema.ts";
 
 class EmailVerificadoAdapter {
-	private readonly pool: DB;
+	private readonly pool: Database;
 	private readonly mailResendEmailVerifiedService: MailResendEmailVerifiedService;
 	private readonly emailVerificadoRepository: EmailVerificadoRepository;
 
-	constructor(pool: DB) {
+	constructor(pool: Database) {
 		this.pool = pool;
 
 		this.mailResendEmailVerifiedService = new MailResendEmailVerifiedService(
