@@ -1,18 +1,14 @@
-import path from "node:path";
 import exepress from "express";
 import { constsRateLimit, constsRole } from "../../../consts/index.ts";
-import { pool } from "../../../database/postgres.ts";
 import AuthRoutesJwt from "../../../middlewares/jwt/authRoutesJwt.ts";
 import {
 	authRateLimit,
 	publicRateLimit,
 } from "../../../middlewares/rateLimit/rateLimit.ts";
-import UserController from "./userController.ts";
-
-const __dirname = path.resolve();
+import { userController } from "./userContainer.ts";
 
 const userRoutes = exepress.Router();
-const userController = new UserController(pool);
+
 const JWT = new AuthRoutesJwt();
 
 userRoutes.post(

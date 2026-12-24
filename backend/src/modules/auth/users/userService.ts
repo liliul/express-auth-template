@@ -1,25 +1,48 @@
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
-import IsPasswordArgon2 from "../../../configs/argon2.ts";
+import type { StringValue } from "ms";
+import type IsPasswordArgon2 from "../../../configs/argon2.ts";
+import { env } from "../../../configs/env.ts";
+import type Database from "../../../database/database.ts";
 import { AppError } from "../../../errors/appErrors/index.ts";
 import logger from "../../../logger/pino.ts";
 import { resolvePermissionsJwt } from "../../../utils/resolvePermissions.ts";
-import EmailVerificadoAdapter from "../emailVerified/emailVerificadoAdapter.ts";
-import AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.ts";
-import UserRepository from "./userRepository.ts";
+import type EmailVerificadoAdapter from "../emailVerified/emailVerificadoAdapter.ts";
+import type AuthRefreshTokenRepository from "../refreshToken/authRefreshTokenRepository.ts";
+import type UserRepository from "./userRepository.ts";
 
 class UserService {
-	constructor(pool) {
+	private readonly userRepository: UserRepository;
+	private readonly authRefreshTokenRepository: AuthRefreshTokenRepository;
+	private readonly emailVerificadoAdapter: EmailVerificadoAdapter;
+	private readonly IsPasswordArgon2: IsPasswordArgon2;
+	private readonly pool: Database;
+
+	constructor({
+		userRepository,
+		authRefreshTokenRepository,
+		emailVerificadoAdapter,
+		IsPasswordArgon2,
+		pool,
+	}: {
+		userRepository: UserRepository;
+		authRefreshTokenRepository: AuthRefreshTokenRepository;
+		emailVerificadoAdapter: EmailVerificadoAdapter;
+		IsPasswordArgon2: IsPasswordArgon2;
+		pool: Database;
+	}) {
+		this.userRepository = userRepository;
+		this.authRefreshTokenRepository = authRefreshTokenRepository;
+		this.emailVerificadoAdapter = emailVerificadoAdapter;
+		this.IsPasswordArgon2 = IsPasswordArgon2;
 		this.pool = pool;
-
-		this.userRepository = new UserRepository(this.pool);
-		this.authRefreshTokenRepository = new AuthRefreshTokenRepository(pool);
-		this.emailVerificadoAdapter = new EmailVerificadoAdapter(this.pool);
-
-		this.IsPasswordArgon2 = new IsPasswordArgon2();
 	}
 
-	async createUserService(name, email, password) {
+	async createUserService(
+		name: string,
+		email: string,
+		password: string,
+	): Promise<string> {
 		const passwordHash = await this.IsPasswordArgon2.hashPassword(password);
 
 		try {
@@ -48,9 +71,13 @@ class UserService {
 				userId: user.id,
 			});
 
-			return verifiedEmail;
-		} catch (error) {
-			if (error.code === "23505" && error.constraint === "users_email_key") {
+			return verifiedEmail.message;
+		} catch (error: unknown) {
+			if (
+				error instanceof Error &&
+				(error as { code?: string }).code === "23505" &&
+				(error as { constraint?: string }).constraint === "users_email_key"
+			) {
 				logger.warn({
 					event: "USER_EMAIL_ALREADY_EXISTS",
 					email,
@@ -66,7 +93,7 @@ class UserService {
 		}
 	}
 
-	async loginUserService(email, password) {
+	async loginUserService(email: string, password: string) {
 		const user = await this.userRepository.loginUserRepository(email);
 
 		if (!user) {
@@ -75,7 +102,7 @@ class UserService {
 				email,
 			});
 
-			throw new AppError("ErrorPostgres login user service", 401);
+			throw new AppError("ErrorPostgres Email ou senha invalidos.", 401);
 		}
 
 		if (!user.email_verified) {
@@ -93,7 +120,7 @@ class UserService {
 				userId: user.id,
 			});
 
-			throw new AppError("ErrorLoginService senha errada.", 401);
+			throw new AppError("ErrorLoginService Email ou senha invalidos.", 401);
 		}
 
 		const permissions = resolvePermissionsJwt(user.roles);
@@ -103,10 +130,10 @@ class UserService {
 				roles: user.roles,
 				permissions,
 			},
-			process.env.JWT_SECRET,
+			env.JWT_SECRET,
 			{
 				subject: user.id,
-				expiresIn: process.env.JWT_EXPIRES_IN || "15m",
+				expiresIn: (env.JWT_EXPIRES_IN || "15m") as StringValue,
 				algorithm: "HS256",
 			},
 		);
@@ -132,7 +159,7 @@ class UserService {
 		};
 	}
 
-	async meUserService(id) {
+	async meUserService(id: string) {
 		const user = await this.userRepository.meUserRepository(id);
 
 		if (!user) {
@@ -153,12 +180,16 @@ class UserService {
 		return user;
 	}
 
-	async updateNameService(userId, name) {
+	async updateNameService(userId: string, name: string) {
 		await this.userRepository.updateNameRepository(userId, name);
 	}
 
-	async updatePasswordService(userId, password, newpassword) {
-		const user = await this.userRepository.findByUpdatePassword(userId);
+	async updatePasswordService(
+		userId: string,
+		password: string,
+		newpassword: string,
+	) {
+		const user = await this.userRepository.findByInfoPassword(userId);
 
 		if (!user) {
 			logger.warn({
@@ -201,30 +232,19 @@ class UserService {
 		const hashedPassword =
 			await this.IsPasswordArgon2.hashPassword(newpassword);
 
-		const client = await this.pool.connect();
-		try {
-			await client.query("BEGIN");
-
+		await this.pool.transaction(async () => {
 			await this.userRepository.updatePasswordRepository(
 				userId,
 				hashedPassword,
-				client,
 			);
 
-			await this.authRefreshTokenRepository.deleteByUserId(userId, client);
+			await this.authRefreshTokenRepository.deleteByUserId(userId);
+		});
 
-			await client.query("COMMIT");
-
-			logger.info({
-				event: "UPDATE_PASSWORD_SUCCESS",
-				userId: user.id,
-			});
-		} catch (error) {
-			await client.query("ROLLBACK");
-			throw error;
-		} finally {
-			client.release();
-		}
+		logger.info({
+			event: "UPDATE_PASSWORD_SUCCESS",
+			userId: user.id,
+		});
 	}
 }
 

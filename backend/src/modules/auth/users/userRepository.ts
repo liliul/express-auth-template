@@ -1,9 +1,39 @@
+import type Database from "../../../database/database.ts";
+
+export type Roles = "user" | "admin" | "super-admin";
+export type User = {
+	id: string;
+	name: string;
+	email: string;
+	password: string;
+	created_at: Date;
+	roles: Roles[];
+	email_verified: boolean;
+};
+
+export type CreateUserInput = Pick<User, "name" | "email" | "password">;
+export type CreateUser = Pick<User, "id" | "name" | "email" | "created_at">;
+export type LoginUser = Pick<
+	User,
+	"id" | "name" | "email" | "password" | "roles" | "email_verified"
+>;
+export type MeUser = Pick<User, "id" | "name" | "email" | "roles">;
+export type InfoAuthUser = Pick<User, "id" | "roles">;
+export type UpdateNameUser = Pick<User, "id" | "name">;
+export type InfoPasswordUser = Pick<User, "id" | "password">;
+
 class UserRepository {
-	constructor(pool) {
+	private readonly pool: Database;
+
+	constructor(pool: Database) {
 		this.pool = pool;
 	}
 
-	async createUserRepository({ name, email, password }) {
+	async createUserRepository({
+		name,
+		email,
+		password,
+	}: CreateUserInput): Promise<CreateUser> {
 		const query = `
     INSERT INTO users (name, email, password)
     VALUES ($1, $2, $3)
@@ -12,11 +42,11 @@ class UserRepository {
 
 		const values = [name, email, password];
 
-		const { rows } = await this.pool.query(query, values);
+		const { rows } = await this.pool.query<CreateUser>(query, values);
 		return rows[0];
 	}
 
-	async loginUserRepository(email) {
+	async loginUserRepository(email: string): Promise<LoginUser | undefined> {
 		const query = `
       SELECT id, name, email, password, roles, email_verified
       FROM users
@@ -24,11 +54,11 @@ class UserRepository {
       LIMIT 1
     `;
 
-		const { rows } = await this.pool.query(query, [email]);
+		const { rows } = await this.pool.query<LoginUser>(query, [email]);
 		return rows[0];
 	}
 
-	async meUserRepository(id) {
+	async meUserRepository(id: string): Promise<MeUser | undefined> {
 		const query = `
       SELECT id, name, email, roles
       FROM users
@@ -36,11 +66,11 @@ class UserRepository {
       LIMIT 1
     `;
 
-		const { rows } = await this.pool.query(query, [id]);
+		const { rows } = await this.pool.query<MeUser>(query, [id]);
 		return rows[0];
 	}
 
-	async findByUserId(id) {
+	async findByUserId(id: string): Promise<InfoAuthUser | undefined> {
 		const query = `
       SELECT id, roles
       FROM users
@@ -83,7 +113,6 @@ class UserRepository {
 	async updatePasswordRepository(
 		userId: string,
 		hashedPassword: string,
-		clients: DB,
 	): Promise<Pick<User, "id"> | undefined> {
 		const query = `
       UPDATE users
@@ -94,7 +123,7 @@ class UserRepository {
       `;
 
 		const value = [userId, hashedPassword ?? null];
-		const { rows } = await clients.query<Pick<User, "id">>(query, value);
+		const { rows } = await this.pool.query<Pick<User, "id">>(query, value);
 
 		return rows[0];
 	}
@@ -109,7 +138,10 @@ class UserRepository {
       LIMIT 1
     `;
 
-		const { rows } = await this.pool.query(query, [email]);
+		const { rows } = await this.pool.query<Pick<User, "id" | "name" | "email">>(
+			query,
+			[email],
+		);
 		return rows[0];
 	}
 }

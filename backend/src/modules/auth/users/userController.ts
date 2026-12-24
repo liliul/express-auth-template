@@ -1,23 +1,39 @@
+import type { Request, Response } from "express";
 import {
 	authCookiesAccessTokenConfig,
 	authCookiesRefreshTokenConfig,
 } from "../../../configs/cookies.ts";
-import AuditoriaService from "../../auditoria/auditoriaService.ts";
+import type AuditoriaController from "../../auditoria/auditoriaController.ts";
 import { AuditoriaAction } from "../../auditoria/domain/auditoriaActive.ts";
+import type {
+	CreateUserDto,
+	LoginDto,
+	UpdatePasswordDto,
+	UpdateUserDto,
+} from "./userSchema.ts";
 import {
 	createUserSchema,
 	loginSchema,
 	updatePasswordSchema,
 	updateUserSchema,
 } from "./userSchema.ts";
-import UserService from "./userService.ts";
+import type UserService from "./userService.ts";
+
+type UserControllerDependencies = {
+	userService: UserService;
+	auditoriaController: AuditoriaController;
+};
 
 class UserController {
-	constructor(pool) {
-		this.pool = pool;
+	private readonly userService: UserService;
+	private readonly auditoriaController: AuditoriaController;
 
-		this.userService = new UserService(this.pool);
-		this.auditoriaService = new AuditoriaService(this.pool);
+	constructor({
+		userService,
+		auditoriaController,
+	}: UserControllerDependencies) {
+		this.userService = userService;
+		this.auditoriaController = auditoriaController;
 
 		this.create = this.create.bind(this);
 		this.login = this.login.bind(this);
@@ -26,8 +42,10 @@ class UserController {
 		this.updatePassword = this.updatePassword.bind(this);
 	}
 
-	async create(req, res) {
-		const { name, email, password } = createUserSchema.parse(req.body);
+	async create(req: Request, res: Response) {
+		const { name, email, password }: CreateUserDto = createUserSchema.parse(
+			req.body,
+		);
 
 		const user = await this.userService.createUserService(
 			name,
@@ -35,19 +53,19 @@ class UserController {
 			password,
 		);
 
-		req.logger.info({ event: "AUTH_CREATED_SUCCESS", userId: user.id });
+		req.logger.info({ event: "AUTH_CREATED_SUCCESS" });
 
 		return res.status(201).json(user);
 	}
 
-	async login(req, res) {
-		const { email, password } = loginSchema.parse(req.body);
+	async login(req: Request, res: Response) {
+		const { email, password }: LoginDto = loginSchema.parse(req.body);
 
 		try {
 			const response = await this.userService.loginUserService(email, password);
 
 			try {
-				await this.auditoriaService.log({
+				await this.auditoriaController.auditoriaSegura({
 					userId: response.userId,
 					email: response.email,
 					action: AuditoriaAction.LOGIN_SUCCESS,
@@ -78,7 +96,7 @@ class UserController {
 			return res.status(200).send();
 		} catch (error) {
 			try {
-				await this.auditoriaService.log({
+				await this.auditoriaController.auditoriaSegura({
 					email,
 					action: AuditoriaAction.LOGIN_FAIL,
 					ip: req.ip,
@@ -98,13 +116,13 @@ class UserController {
 		}
 	}
 
-	async me(req, res) {
-		const userId = req.user.id;
-		const permissions = req.user.permissions;
-
+	async me(req: Request, res: Response) {
+		const userId = req.user?.id;
 		if (!userId) {
-			return res.status(401).json({ message: "User id da rota me invalido" });
+			return res.status(401).json({ message: "Usuário não autenticado" });
 		}
+
+		const permissions = req.user?.permissions ?? [];
 
 		const response = await this.userService.meUserService(userId);
 
@@ -121,8 +139,8 @@ class UserController {
 		return res.status(200).json(data);
 	}
 
-	async updateName(req, res) {
-		const userId = req.user.id;
+	async updateName(req: Request, res: Response) {
+		const userId = req.user?.id;
 
 		if (!userId) {
 			req.logger.warn({ event: "AUTH_REQUIRED" });
@@ -130,7 +148,7 @@ class UserController {
 			return res.status(401).json({ message: "Usuário não autenticado" });
 		}
 
-		const { name } = updateUserSchema.parse(req.body);
+		const { name }: UpdateUserDto = updateUserSchema.parse(req.body);
 
 		await this.userService.updateNameService(userId, name);
 
@@ -139,8 +157,8 @@ class UserController {
 		return res.status(204).send();
 	}
 
-	async updatePassword(req, res) {
-		const userId = req.user.id;
+	async updatePassword(req: Request, res: Response) {
+		const userId = req.user?.id;
 
 		if (!userId || typeof userId !== "string") {
 			req.logger.warn({ event: "AUTH_REQUIRED" });
@@ -148,7 +166,8 @@ class UserController {
 			return res.status(401).json({ message: "Usuário não autenticado" });
 		}
 
-		const { password, newpassword } = updatePasswordSchema.parse(req.body);
+		const { password, newpassword }: UpdatePasswordDto =
+			updatePasswordSchema.parse(req.body);
 
 		await this.userService.updatePasswordService(userId, password, newpassword);
 
